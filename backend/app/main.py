@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.database.session import Base, engine
+from app.database.session import  engine
 
 # Import models so SQLAlchemy knows about them
 from app.models import Document, DocumentChunk
@@ -15,18 +15,22 @@ from app.api.routes import documents
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    async with engine.begin() as connection:
+    # async with engine.begin() as connection:
 
-        # pgvector must be enabled before the embedding column can be created.
-        # Supabase keeps extensions in the "extensions" schema.
-        await connection.execute(
-            text("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions")
-        )
+    #     # pgvector must be enabled before the embedding column can be created.
+    #     # Supabase keeps extensions in the "extensions" schema.
+    #     await connection.execute(
+    #         text("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions")
+    #     )
 
-        # Create database tables during initial development
-        await connection.run_sync(Base.metadata.create_all)
+    #     # Create database tables during initial development
+    #     await connection.run_sync(Base.metadata.create_all)
 
     yield
+
+     # Close Gemini client
+    from app.services.llm_service import llm_service
+    await llm_service.close()
 
     await engine.dispose()
 
