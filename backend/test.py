@@ -1,25 +1,18 @@
-import asyncio
-
-from app.services.llm_service import llm_service
+from app.services.embedding_service import embedding_service
 
 
-async def main():
-    try:
-        print("Connecting to Gemini...")
+def main():
+    question = "What is a distributed system?"
 
-        response = await llm_service.generate_response(
-            "Explain what a Large Language Model is in simple words."
-        )
+    embedding = embedding_service.generate_embeddings([question])[0]
 
-        print("\nGemini Response:\n")
-        print(response)
+    print("Question:", question)
+    print("Embedding dimensions:", len(embedding))
+    print("First 10 values:", embedding[:10])
 
-    except Exception as e:
-        print(f"Gemini Error: {e}")
-
-    finally:
-        await llm_service.close()
+    print("\nFull embedding:")
+    print(embedding)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

@@ -4,20 +4,32 @@ from pypdf import PdfReader
 from docx import Document as DocxDocument
 
 
+UNREADABLE_FILE = (
+    "The file could not be read. "
+    "It may be corrupted or password-protected."
+)
+
+
 def extract_text(file_bytes: bytes, file_type: str) -> str:
 
     if file_type == "pdf":
 
-        reader = PdfReader(BytesIO(file_bytes))
+        try:
+            reader = PdfReader(BytesIO(file_bytes))
 
-        text = "\n".join(
-            page.extract_text() or ""
-            for page in reader.pages
-        )
+            text = "\n".join(
+                page.extract_text() or ""
+                for page in reader.pages
+            )
+        except Exception as error:
+            raise ValueError(UNREADABLE_FILE) from error
 
     elif file_type == "docx":
 
-        document = DocxDocument(BytesIO(file_bytes))
+        try:
+            document = DocxDocument(BytesIO(file_bytes))
+        except Exception as error:
+            raise ValueError(UNREADABLE_FILE) from error
 
         text = "\n".join(
             paragraph.text
@@ -26,12 +38,18 @@ def extract_text(file_bytes: bytes, file_type: str) -> str:
 
     elif file_type == "txt":
 
-        text = file_bytes.decode("utf-8")
+        try:
+            text = file_bytes.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError(
+                "The text file must be UTF-8 encoded"
+            ) from error
 
     else:
         raise ValueError("Unsupported file type")
 
-    text = text.strip()
+    # PostgreSQL text columns cannot store NUL characters
+    text = text.replace("\x00", "").strip()
 
     if not text:
         raise ValueError("No readable text found in document")
